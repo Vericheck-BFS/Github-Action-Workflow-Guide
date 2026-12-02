@@ -1,0 +1,19 @@
+# Spaces at the start of a line show which lines belong together.
+name: Day 07 exercise 4  # The title you see in the Actions tab.
+on:  # When should GitHub start?
+  workflow_dispatch:  # Let a person start it with the Run workflow button.
+    inputs:  # Show a small form before the job starts.
+      answer:  # Call this answer box answer.
+        description: Pick a day  # Words shown beside the box.
+        type: choice  # Let the learner pick one item from a list.
+        default: Blue  # Start the form with this answer.
+        options: [Blue, Green]  # These are the two answers you can pick.
+permissions: {}  # Give this job no repository permissions.
+jobs:  # List the jobs to do.
+  practice:  # Call this job practice.
+    runs-on: ubuntu-24.04  # Use a temporary Linux computer supplied by GitHub.
+    steps:  # Do the tasks below in order. A dash starts a new task.
+      - name: Read the answer  # Show this label beside the step in the log.
+        env:  # Give this step a named value to use.
+          ANSWER: ${{ inputs.answer }}  # Read the form answer and save it under ANSWER.
+        run: echo "You chose $ANSWER"  # Use the saved answer in the printed message.

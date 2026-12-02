@@ -1,0 +1,20 @@
+name: Day 094 exercise 1 - Lead time minutes  # Title shown in Actions.
+on:  # Choose what starts this exercise.
+  workflow_dispatch:  # Start with the Run workflow button.
+permissions:  # Set access for the temporary job token.
+  contents: read  # Read files or push a proposed change when write is selected.
+jobs:  # Work to run.
+  practice:  # Name of this job.
+    name: d094-1-lead-time-minutes  # Unique check name for repository rules.
+    runs-on: ubuntu-24.04  # Use a fresh Linux computer.
+    timeout-minutes: 15  # Stop a stuck job after fifteen minutes.
+    steps:  # Do these tasks in order.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # Copy files with this exact tool version.
+        with:  # Settings for checkout.
+          persist-credentials: false  # Remove Git credentials after checkout.
+          fetch-depth: 0  # Include earlier commits for comparisons.
+      - name: Lead time minutes  # Label in the log.
+        shell: bash  # Stop on command and pipeline failures.
+        run: |  # Run these commands together.
+          # Read JSON. The expression in quotes selects or checks the value; -e makes a false result fail.
+          jq -r '(.deployed-.committed)/60' lab/evidence.json

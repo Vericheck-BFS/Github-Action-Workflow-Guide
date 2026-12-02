@@ -1,0 +1,41 @@
+# Read from top to bottom. Indentation groups related settings. Lines starting with # are teaching notes.
+# Labels this workflow in the Actions tab.
+name: Day 01 - Event boundary
+# Lists events that can start this workflow.
+on:
+  # Enables the Run workflow button once this file is on the default branch.
+  workflow_dispatch:
+  # Lets another workflow call this file as a job.
+  workflow_call:
+# Sets access for the temporary GITHUB_TOKEN issued for this run.
+permissions:
+  # Allows reading repository files. Other configurable token permissions are disabled.
+  contents: read
+# Groups competing runs so older validation can be cancelled.
+concurrency:
+  # Combines the lesson prefix, workflow name and PR number. The || expression uses the Git ref when there is no PR number.
+  group: day-01-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Cancels an older active run in the same group when a new run starts.
+  cancel-in-progress: true
+# Starts the list of jobs GitHub schedules.
+jobs:
+  # Names this job internally so other jobs can refer to it.
+  validate:
+    # Sets the job label displayed in the run and its check results.
+    name: Event boundary
+    # Requests a GitHub-hosted Ubuntu 24.04 Linux machine to run this job.
+    runs-on: ubuntu-24.04
+    # Stops this job if it exceeds five minutes.
+    timeout-minutes: 5
+    # Lists the tasks this runner executes in order.
+    steps:
+      # The dash starts a step. This label appears in its expandable log.
+      - name: Show the validation context
+        # The vertical bar preserves newlines. The runner executes the indented lines as a shell script.
+        run: |
+          # Prints the GitHub-provided event name that triggered this run.
+          echo "Event $GITHUB_EVENT_NAME"
+          # Prints the candidate commit ID. On a normal PR run this identifies the test merge commit.
+          echo "Candidate $GITHUB_SHA"
+          # Prints the numeric identifier for this workflow run.
+          echo "Run $GITHUB_RUN_ID"

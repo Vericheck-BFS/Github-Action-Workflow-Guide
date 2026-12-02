@@ -1,0 +1,26 @@
+name: Day 024 exercise 3 - Save file list  # Title shown in Actions.
+on:  # Choose what starts this exercise.
+  workflow_dispatch:  # Start with the Run workflow button.
+permissions:  # Set access for the temporary job token.
+  contents: read  # Read files or push a proposed change when write is selected.
+jobs:  # Work to run.
+  practice:  # Name of this job.
+    name: d024-3-save-file-list  # Unique check name for repository rules.
+    runs-on: ubuntu-24.04  # Use a fresh Linux computer.
+    timeout-minutes: 15  # Stop a stuck job after fifteen minutes.
+    steps:  # Do these tasks in order.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # Copy files with this exact tool version.
+        with:  # Settings for checkout.
+          persist-credentials: false  # Remove Git credentials after checkout.
+          fetch-depth: 0  # Include earlier commits for comparisons.
+      - name: Save file list  # Label in the log.
+        shell: bash  # Stop on command and pipeline failures.
+        run: |  # Run these commands together.
+          # Use the repository history or working copy for this step.
+          git ls-files lab > inventory.txt && cat inventory.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # Keep a copy after the runner shuts down.
+        with:  # Choose the file and storage time.
+          name: evidence-3  # Label on the run page.
+          path: inventory.txt  # Upload this file from the previous step.
+          retention-days: 3  # Keep the classroom copy for three days.
+          if-no-files-found: error  # Fail if the expected file is missing.

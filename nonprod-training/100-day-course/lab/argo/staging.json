@@ -1,0 +1,26 @@
+{
+  "apiVersion": "argoproj.io/v1alpha1",
+  "kind": "Application",
+  "metadata": {
+    "name": "training-staging",
+    "namespace": "argocd"
+  },
+  "spec": {
+    "project": "training",
+    "source": {
+      "repoURL": "https://github.com/YOUR-ORG/YOUR-REPO.git",
+      "targetRevision": "main",
+      "path": "lab/env/staging"
+    },
+    "destination": {
+      "server": "https://kubernetes.default.svc",
+      "namespace": "staging"
+    },
+    "syncPolicy": {
+      "automated": {
+        "prune": false,
+        "selfHeal": false
+      }
+    }
+  }
+}

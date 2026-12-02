@@ -1,0 +1,3 @@
+* @training-owner
+/.github/workflows/ @training-platform
+/lab/env/ @training-release

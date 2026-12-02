@@ -1,0 +1,90 @@
+name: Day 054 exercise 5 - Open QA PR  # Title shown in Actions.
+on:  # Choose what starts this exercise.
+  workflow_dispatch:  # Start with the Run workflow button.
+permissions:  # Set access for the temporary job token.
+  contents: write  # Read files or push a proposed change when write is selected.
+  id-token: write  # Ask for a short-lived AWS login token.
+  pull-requests: write  # Read reviews or open a promotion request.
+jobs:  # Work to run.
+  practice:  # Name of this job.
+    name: d054-5-open-qa-pr  # Unique check name for repository rules.
+    if: github.ref == 'refs/heads/main'  # Use the reviewed main branch.
+    environment: nonprod-training  # Apply the training environment rules.
+    runs-on: ubuntu-24.04  # Use a fresh Linux computer.
+    timeout-minutes: 15  # Stop a stuck job after fifteen minutes.
+    env:  # Names available to the commands below.
+      ROLE: ${{ vars.TRAINING_ROLE_ARN }}  # Read the configured value for this job.
+      ACCOUNT: ${{ vars.TRAINING_ACCOUNT_ID }}  # Read the configured value for this job.
+      AWS_REGION: ${{ vars.TRAINING_REGION }}  # Read the configured value for this job.
+      REPO: ${{ vars.TRAINING_ECR_REPO }}  # Read the configured value for this job.
+      CLUSTER: ${{ vars.TRAINING_CLUSTER }}  # Read the configured value for this job.
+      GH_TOKEN: ${{ github.token }}  # Read the configured value for this job.
+    steps:  # Do these tasks in order.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # Copy files with this exact tool version.
+        with:  # Settings for checkout.
+          persist-credentials: false  # Remove Git credentials after checkout.
+          fetch-depth: 0  # Include earlier commits for comparisons.
+      - name: Request a short-lived AWS login  # Label in the log.
+        shell: bash  # Stop on command and pipeline failures.
+        run: |  # Run these commands together.
+          # Verify the condition below. A false result stops the step.
+          test -n "$ROLE" && test -n "$ACCOUNT" && test -n "$AWS_REGION"
+          # Check the comparison below. A false comparison fails the step.
+          [[ "$ROLE" == "arn:aws:iam::${ACCOUNT}:role/"* ]]
+          # Choose a temporary file on this runner for the short-lived token.
+          token_file="$RUNNER_TEMP/web-token"
+          # Contact the named endpoint. -f treats an HTTP error response as failure.
+          curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" | jq -er '.value' > "$token_file"
+          # Limit access to the temporary token file to its owner.
+          chmod 600 "$token_file"
+          # Write the message or setting to the destination on this line.
+          echo "AWS_WEB_IDENTITY_TOKEN_FILE=$token_file" >> "$GITHUB_ENV"
+          # Write the message or setting to the destination on this line.
+          echo "AWS_ROLE_ARN=$ROLE" >> "$GITHUB_ENV"
+          # Write the message or setting to the destination on this line.
+          echo "AWS_ROLE_SESSION_NAME=training-$GITHUB_RUN_ID" >> "$GITHUB_ENV" 
+      - name: Verify the preceding environment  # Read evidence before proposing a promotion.
+        shell: bash  # Stop when a check fails.
+        run: |
+          # Use the scoped EKS login to read the preceding environment.
+          aws eks update-kubeconfig --name "$CLUSTER" --region "$AWS_REGION"
+          # Read the digest and registry recorded in the reviewed Git files.
+          image=$(jq -er '.images[0] | .newName + "@" + .digest' lab/env/dev/kustomization.yaml)
+          # Require a healthy application that matches its desired state.
+          kubectl -n argocd get application training-dev -o json | jq -e '.status.sync.status=="Synced" and .status.health.status=="Healthy"'
+          # Require that the Deployment uses exactly the source image named in Git.
+          kubectl -n dev get deployment training -o json | jq -e --arg image "$image" 'any(.spec.template.spec.containers[]; .name=="training" and .image==$image)'
+          # Wait for the named Deployment to finish rolling out.
+          kubectl -n dev rollout status deployment/training --timeout=120s
+      - name: Open QA PR  # Label in the log.
+        shell: bash  # Stop on command and pipeline failures.
+        run: |  # Run these commands together.
+          value=$(jq -er ".images[0].digest" lab/env/dev/kustomization.yaml)
+          # Check the comparison below. A false comparison fails the step.
+          [[ "$value" =~ ^sha256:[0-9a-f]{64}$ ]]
+          uri=$(aws ecr describe-repositories --repository-names "$REPO" --query 'repositories[0].repositoryUri' --output text)
+          # Ask ECR for the named repository, image or scan. --query selects the displayed field.
+          aws ecr describe-images --repository-name "$REPO" --image-ids imageDigest="$value" >/dev/null
+          # Read JSON. The expression in quotes selects or checks the value; -e makes a false result fail.
+          jq --arg d "$value" --arg r "$uri" '.images[0].digest=$d | .images[0].newName=$r' lab/env/qa/kustomization.yaml > candidate.json
+          mv candidate.json lab/env/qa/kustomization.yaml
+          # Ask Kubernetes for the resource in this command. -n selects its namespace; -o selects the output format.
+          kubectl kustomize lab/env/qa
+          if git diff --quiet -- lab/env/qa/kustomization.yaml; then echo "Already at this version"; exit 0; fi
+          branch="training/qa-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          # Use the repository history or working copy for this step.
+          git switch -c "$branch"
+          # Use the repository history or working copy for this step.
+          git config user.name training-release
+          # Use the repository history or working copy for this step.
+          git config user.email training-release@users.noreply.github.com
+          # Use the repository history or working copy for this step.
+          git add lab/env/qa/kustomization.yaml
+          # Use the repository history or working copy for this step.
+          git commit -m "Propose qa image change"
+          # Let Git use the temporary GitHub login for the following push.
+          gh auth setup-git
+          # Use the repository history or working copy for this step.
+          git push origin "$branch"
+          # Open a pull request so another person can review the proposed change.
+          gh pr create --base main --head "$branch" --title "Review qa image change" --body "Review the digest and verify the preceding environment before merge."

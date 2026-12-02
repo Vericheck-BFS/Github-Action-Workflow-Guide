@@ -1,0 +1,60 @@
+{
+  "findings": [
+    {
+      "id": "LAB-1",
+      "severity": "high",
+      "owner": "platform"
+    }
+  ],
+  "packages": [
+    {
+      "name": "sample",
+      "license": "MIT"
+    }
+  ],
+  "exception": {
+    "id": "EX-1",
+    "owner": "platform",
+    "reason": "scheduled repair",
+    "expires": "2030-01-01T00:00:00Z"
+  },
+  "digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "builder": "github-actions",
+  "registry": "nonprod",
+  "owner": "release",
+  "ticket": "TRAIN-1",
+  "author": "learner",
+  "reviewer": "trainer",
+  "evidence": "training-run-1",
+  "status": "ok",
+  "version": "1.0",
+  "requests": 1000,
+  "errors": 2,
+  "allowedRate": 0.01,
+  "freeze": {
+    "active": false,
+    "owner": "trainer",
+    "reason": "rehearsal",
+    "until": "2030-01-01T00:00:00Z"
+  },
+  "emergency": {
+    "incident": "INC-1",
+    "author": "learner",
+    "approver": "trainer",
+    "followup": "TRAIN-2"
+  },
+  "committed": 1000,
+  "deployed": 1600,
+  "failed": 1800,
+  "restored": 2100,
+  "totalChanges": 20,
+  "failedChanges": 2,
+  "days": 5,
+  "access": {
+    "owner": "trainer",
+    "role": "observer",
+    "environment": "nonprod",
+    "decision": "retain"
+  }
+}

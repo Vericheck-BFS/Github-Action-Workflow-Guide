@@ -1,0 +1,25 @@
+name: Day 070 exercise 3 - Preview previous state  # Title shown in Actions.
+on:  # Choose what starts this exercise.
+  workflow_dispatch:  # Start with the Run workflow button.
+permissions:  # Set access for the temporary job token.
+  contents: read  # Read files or push a proposed change when write is selected.
+jobs:  # Work to run.
+  practice:  # Name of this job.
+    name: d070-3-preview-previous-state  # Unique check name for repository rules.
+    runs-on: ubuntu-24.04  # Use a fresh Linux computer.
+    timeout-minutes: 15  # Stop a stuck job after fifteen minutes.
+    steps:  # Do these tasks in order.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # Copy files with this exact tool version.
+        with:  # Settings for checkout.
+          persist-credentials: false  # Remove Git credentials after checkout.
+          fetch-depth: 0  # Include earlier commits for comparisons.
+      - name: Preview previous state  # Label in the log.
+        shell: bash  # Stop on command and pipeline failures.
+        run: |  # Run these commands together.
+          prior=$(git log -2 --format=%H -- lab/env/staging/kustomization.yaml | tail -1)
+          # Verify the condition below. A false result stops the step.
+          test "$(git log -2 --format=%H -- lab/env/staging/kustomization.yaml | wc -l)" -eq 2
+          # Use the repository history or working copy for this step.
+          git show "$prior:lab/env/staging/kustomization.yaml" > lab/env/staging/kustomization.yaml
+          # Use the repository history or working copy for this step.
+          git diff -- lab/env/staging/kustomization.yaml

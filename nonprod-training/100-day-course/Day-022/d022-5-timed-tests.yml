@@ -1,0 +1,23 @@
+name: Day 022 exercise 5 - Timed tests  # Title shown in Actions.
+on:  # Choose what starts this exercise.
+  workflow_dispatch:  # Start with the Run workflow button.
+permissions:  # Set access for the temporary job token.
+  contents: read  # Read files or push a proposed change when write is selected.
+jobs:  # Work to run.
+  practice:  # Name of this job.
+    name: d022-5-timed-tests  # Unique check name for repository rules.
+    runs-on: ${{ matrix.os }}  # Use a fresh Linux computer.
+    strategy:  # Run the same check on two Linux versions.
+      fail-fast: false  # Let both finish even if one fails.
+      matrix:  # List the computers to test.
+        os: [ubuntu-22.04, ubuntu-24.04]  # One job per version.
+    timeout-minutes: 15  # Stop a stuck job after fifteen minutes.
+    steps:  # Do these tasks in order.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # Copy files with this exact tool version.
+        with:  # Settings for checkout.
+          persist-credentials: false  # Remove Git credentials after checkout.
+          fetch-depth: 0  # Include earlier commits for comparisons.
+      - name: Timed tests  # Label in the log.
+        shell: bash  # Stop on command and pipeline failures.
+        run: |  # Run these commands together.
+          time python3 -m unittest discover -s lab/tests

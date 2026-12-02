@@ -1,0 +1,48 @@
+name: Day 070 exercise 5 - Open rollback PR  # Title shown in Actions.
+on:  # Choose what starts this exercise.
+  workflow_dispatch:  # Start with the Run workflow button.
+permissions:  # Set access for the temporary job token.
+  contents: write  # Read files or push a proposed change when write is selected.
+  pull-requests: write  # Read reviews or open a promotion request.
+jobs:  # Work to run.
+  practice:  # Name of this job.
+    name: d070-5-open-rollback-pr  # Unique check name for repository rules.
+    if: github.ref == 'refs/heads/main'  # Use the reviewed main branch.
+    environment: nonprod-training  # Apply the training environment rules.
+    runs-on: ubuntu-24.04  # Use a fresh Linux computer.
+    timeout-minutes: 15  # Stop a stuck job after fifteen minutes.
+    env:  # Names available to the commands below.
+      GH_TOKEN: ${{ github.token }}  # Read the configured value for this job.
+    steps:  # Do these tasks in order.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # Copy files with this exact tool version.
+        with:  # Settings for checkout.
+          persist-credentials: false  # Remove Git credentials after checkout.
+          fetch-depth: 0  # Include earlier commits for comparisons.
+      - name: Open rollback PR  # Label in the log.
+        shell: bash  # Stop on command and pipeline failures.
+        run: |  # Run these commands together.
+          prior=$(git log -2 --format=%H -- lab/env/staging/kustomization.yaml | tail -1)
+          # Verify the condition below. A false result stops the step.
+          test "$(git log -2 --format=%H -- lab/env/staging/kustomization.yaml | wc -l)" -eq 2
+          # Use the repository history or working copy for this step.
+          git show "$prior:lab/env/staging/kustomization.yaml" > lab/env/staging/kustomization.yaml
+          # Ask Kubernetes for the resource in this command. -n selects its namespace; -o selects the output format.
+          kubectl kustomize lab/env/staging
+          if git diff --quiet -- lab/env/staging/kustomization.yaml; then echo "Already at this version"; exit 0; fi
+          branch="training/staging-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          # Use the repository history or working copy for this step.
+          git switch -c "$branch"
+          # Use the repository history or working copy for this step.
+          git config user.name training-release
+          # Use the repository history or working copy for this step.
+          git config user.email training-release@users.noreply.github.com
+          # Use the repository history or working copy for this step.
+          git add lab/env/staging/kustomization.yaml
+          # Use the repository history or working copy for this step.
+          git commit -m "Propose staging image change"
+          # Let Git use the temporary GitHub login for the following push.
+          gh auth setup-git
+          # Use the repository history or working copy for this step.
+          git push origin "$branch"
+          # Open a pull request so another person can review the proposed change.
+          gh pr create --base main --head "$branch" --title "Review staging image change" --body "Review the digest and verify the preceding environment before merge."

@@ -1,0 +1,21 @@
+name: Day 034 exercise 3 - Test release image  # Title shown in Actions.
+on:  # Choose what starts this exercise.
+  push:  # Start when a branch receives a commit.
+    branches: [main]  # Watch the main branch.
+permissions:  # Set access for the temporary job token.
+  contents: read  # Read files or push a proposed change when write is selected.
+jobs:  # Work to run.
+  practice:  # Name of this job.
+    name: d034-3-test-release-image  # Unique check name for repository rules.
+    runs-on: ubuntu-24.04  # Use a fresh Linux computer.
+    timeout-minutes: 15  # Stop a stuck job after fifteen minutes.
+    steps:  # Do these tasks in order.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # Copy files with this exact tool version.
+        with:  # Settings for checkout.
+          persist-credentials: false  # Remove Git credentials after checkout.
+          fetch-depth: 0  # Include earlier commits for comparisons.
+      - name: Test release image  # Label in the log.
+        shell: bash  # Stop on command and pipeline failures.
+        run: |  # Run these commands together.
+          # Use Docker to build, inspect or run the training image as requested below.
+          docker build -qt training:local lab && docker run --rm training:local python -m unittest discover -s lab/tests

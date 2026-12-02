@@ -1,0 +1,53 @@
+name: Day 073 exercise 2 - Schedules  # Title shown in Actions.
+on:  # Choose what starts this exercise.
+  workflow_dispatch:  # Start with the Run workflow button.
+permissions:  # Set access for the temporary job token.
+  contents: read  # Read files or push a proposed change when write is selected.
+  id-token: write  # Ask for a short-lived AWS login token.
+jobs:  # Work to run.
+  practice:  # Name of this job.
+    name: d073-2-schedules  # Unique check name for repository rules.
+    if: github.ref == 'refs/heads/main'  # Use the reviewed main branch.
+    environment: nonprod-training  # Apply the training environment rules.
+    runs-on: ubuntu-24.04  # Use a fresh Linux computer.
+    timeout-minutes: 15  # Stop a stuck job after fifteen minutes.
+    env:  # Names available to the commands below.
+      ROLE: ${{ vars.TRAINING_ROLE_ARN }}  # Read the configured value for this job.
+      ACCOUNT: ${{ vars.TRAINING_ACCOUNT_ID }}  # Read the configured value for this job.
+      AWS_REGION: ${{ vars.TRAINING_REGION }}  # Read the configured value for this job.
+      REPO: ${{ vars.TRAINING_ECR_REPO }}  # Read the configured value for this job.
+      CLUSTER: ${{ vars.TRAINING_CLUSTER }}  # Read the configured value for this job.
+    steps:  # Do these tasks in order.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # Copy files with this exact tool version.
+        with:  # Settings for checkout.
+          persist-credentials: false  # Remove Git credentials after checkout.
+          fetch-depth: 0  # Include earlier commits for comparisons.
+      - name: Request a short-lived AWS login  # Label in the log.
+        shell: bash  # Stop on command and pipeline failures.
+        run: |  # Run these commands together.
+          # Verify the condition below. A false result stops the step.
+          test -n "$ROLE" && test -n "$ACCOUNT" && test -n "$AWS_REGION"
+          # Check the comparison below. A false comparison fails the step.
+          [[ "$ROLE" == "arn:aws:iam::${ACCOUNT}:role/"* ]]
+          # Choose a temporary file on this runner for the short-lived token.
+          token_file="$RUNNER_TEMP/web-token"
+          # Contact the named endpoint. -f treats an HTTP error response as failure.
+          curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" | jq -er '.value' > "$token_file"
+          # Limit access to the temporary token file to its owner.
+          chmod 600 "$token_file"
+          # Write the message or setting to the destination on this line.
+          echo "AWS_WEB_IDENTITY_TOKEN_FILE=$token_file" >> "$GITHUB_ENV"
+          # Write the message or setting to the destination on this line.
+          echo "AWS_ROLE_ARN=$ROLE" >> "$GITHUB_ENV"
+          # Write the message or setting to the destination on this line.
+          echo "AWS_ROLE_SESSION_NAME=training-$GITHUB_RUN_ID" >> "$GITHUB_ENV" 
+      - name: Connect to EKS  # Label in the log.
+        shell: bash  # Stop on command and pipeline failures.
+        run: |  # Run these commands together.
+          # Read the named training cluster or prepare kubectl to reach it.
+          aws eks update-kubeconfig --name "$CLUSTER" --region "$AWS_REGION"
+      - name: Schedules  # Label in the log.
+        shell: bash  # Stop on command and pipeline failures.
+        run: |  # Run these commands together.
+          # Ask Kubernetes for the resource in this command. -n selects its namespace; -o selects the output format.
+          kubectl -n argocd get appproject training -o json | jq -r '.spec.syncWindows // [] | map(.schedule)'

@@ -1,0 +1,15 @@
+# Spaces at the start of a line show which lines belong together.
+name: Day 10 exercise 5  # The title you see in the Actions tab.
+on:  # When should GitHub start?
+  pull_request:  # Start when someone opens, reopens or updates a pull request.
+    branches: [main]  # Watch changes proposed for the branch called main.
+permissions:  # Choose what the job may do in this repository.
+  contents: read  # Allow the job to read the files.
+jobs:  # List the jobs to do.
+  practice:  # Call this job practice.
+    runs-on: ubuntu-24.04  # Use a temporary Linux computer supplied by GitHub.
+    steps:  # Do the tasks below in order. A dash starts a new task.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # Copy the PR files. The long ID selects one exact version of this tool.
+        with:  # Give the copy tool a setting.
+          persist-credentials: false  # Remove the saved Git login after copying.
+      - run: cat handover.txt  # Print this file from the top folder. A missing file makes this step fail.

@@ -1,0 +1,12 @@
+# Spaces at the start of a line show which lines belong together.
+name: Day 03 exercise 1  # The title you see in the Actions tab.
+on:  # When should GitHub start?
+  workflow_dispatch:  # Let a person start it with the Run workflow button.
+permissions: {}  # Give this job no repository permissions.
+jobs:  # List the jobs to do.
+  practice:  # Call this job practice.
+    name: Classroom job  # Show this friendly job name in the run.
+    runs-on: ubuntu-24.04  # Use a temporary Linux computer supplied by GitHub.
+    steps:  # Do the tasks below in order. A dash starts a new task.
+      - name: Open this message  # Show this label beside the step in the log.
+        run: echo "Welcome to class"  # Print the words inside the quotes.

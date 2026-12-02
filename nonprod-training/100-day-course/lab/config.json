@@ -1,0 +1,7 @@
+{
+  "service": "training",
+  "environment": "dev",
+  "replicas": 1,
+  "port": 8080,
+  "owner": "platform"
+}

@@ -1,0 +1,77 @@
+# Read from top to bottom. Indentation groups related settings. Lines starting with # are teaching notes.
+# Labels this workflow in the Actions tab.
+name: Day 05 - Nonprod PR gate
+# Lists events that can start this workflow.
+on:
+  # Runs when a pull request opens, reopens or receives new commits.
+  pull_request:
+    # The square brackets hold a list. Here the PR must target main.
+    branches: [main]
+  # Checks a candidate assembled by GitHub's merge queue.
+  merge_group:
+# Sets access for the temporary GITHUB_TOKEN issued for this run.
+permissions:
+  # Allows reading repository files. Other configurable token permissions are disabled.
+  contents: read
+# Groups competing runs so older validation can be cancelled.
+concurrency:
+  # Combines the lesson prefix, workflow name and PR number. The || expression uses the Git ref when there is no PR number.
+  group: day-05-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Cancels an older active run in the same group when a new run starts.
+  cancel-in-progress: true
+# Starts the list of jobs GitHub schedules.
+jobs:
+  # Names this job internally so other jobs can refer to it.
+  event:
+    # Calls this reusable workflow from the same repository revision.
+    uses: ./.github/workflows/day-01-event.yml
+  # Names this job internally so other jobs can refer to it.
+  ownership:
+    # Calls this reusable workflow from the same repository revision.
+    uses: ./.github/workflows/day-02-ownership.yml
+  # Names this job internally so other jobs can refer to it.
+  tests:
+    # Calls this reusable workflow from the same repository revision.
+    uses: ./.github/workflows/day-03-tests.yml
+  # Names this job internally so other jobs can refer to it.
+  config:
+    # Calls this reusable workflow from the same repository revision.
+    uses: ./.github/workflows/day-04-config.yml
+  # Names this job internally so other jobs can refer to it.
+  decision:
+    # Sets the job label displayed in the run and its check results.
+    name: Nonprod PR gate
+    # Waits for the four listed job IDs and exposes their results.
+    needs: [event, ownership, tests, config]
+    # Evaluates the gate even when an earlier job fails or is skipped so it can report that outcome.
+    if: ${{ always() }}
+    # Requests a GitHub-hosted Ubuntu 24.04 Linux machine to run this job.
+    runs-on: ubuntu-24.04
+    # Stops this job if it exceeds five minutes.
+    timeout-minutes: 5
+    # Lists the tasks this runner executes in order.
+    steps:
+      # The dash starts a step. This label appears in its expandable log.
+      - name: Require every control
+        # Sets environment variables for this step.
+        env:
+          # Converts the prerequisite job results to JSON text for the Python check.
+          RESULTS: ${{ toJSON(needs) }}
+        # The vertical bar preserves newlines. The runner executes the indented lines as a shell script.
+        run: |
+          # The dash makes Python read from standard input. The quoted PY marker starts a block passed literally by the shell.
+          python3 - <<'PY'
+          # Loads JSON parsing, environment access and exit-status functions.
+          import json, os, sys
+          # Reads the RESULTS variable and parses the JSON into a Python dictionary.
+          results = json.loads(os.environ["RESULTS"])
+          # Collects each job name whose result differs from success.
+          failed = [name for name, job in results.items() if job["result"] != "success"]
+          # Runs the indented line when the list contains any unsuccessful job.
+          if failed:
+              # Joins the job names into a message and exits with a failure status.
+              sys.exit("Review failed or skipped controls: " + ", ".join(failed))
+          # Writes the success message after all four results pass.
+          print("All four controls passed")
+          PY
+          # Ends the block of Python code supplied to the interpreter.

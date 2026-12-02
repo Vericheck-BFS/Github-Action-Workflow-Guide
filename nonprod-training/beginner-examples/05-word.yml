@@ -1,0 +1,17 @@
+# Spaces at the start of a line show which lines belong together.
+name: Day 05 - Reuse a word  # The title you see in the Actions tab.
+on:  # When should GitHub start?
+  workflow_dispatch:  # Let a person start it with the Run workflow button.
+permissions: {}  # Give this job no repository permissions.
+jobs:  # List the jobs to do.
+  practice:  # Call this job practice.
+    runs-on: ubuntu-24.04  # Use a temporary Linux computer supplied by GitHub.
+    steps:  # Do the tasks below in order. A dash starts a new task.
+      - name: Read the answer  # Show this label beside the step in the log.
+        env:  # Give this step a named value to use.
+          TEAM: Blue  # Save the word Blue under the name TEAM.
+        run: |  # Run the indented commands below together in one step.
+          # Use the saved team name in the printed message.
+          echo "Hello, $TEAM"
+          # Use the saved team name in the printed message.
+          echo "Well done, $TEAM"

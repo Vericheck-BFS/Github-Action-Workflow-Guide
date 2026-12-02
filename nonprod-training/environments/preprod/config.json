@@ -1,0 +1,4 @@
+{
+  "namespace": "preprod",
+  "replicas": 2
+}
